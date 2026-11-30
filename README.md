@@ -3,7 +3,6 @@ from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 import requests
 
-#buat referensi diletakkan ke luar
 RATING = {
     "one": 1,
     "two": 2,
@@ -11,4 +10,117 @@ RATING = {
     "four": 4,
     "five": 5
 }
+
+
+# buat referensi diletakkan ke luar
+RATING = {
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5
+}
+
+# khusus link per kategori
+url = "https://books.toscrape.com/"
+resp = requests.get(url, timeout=10)
+soup = BeautifulSoup(resp.text, "html.parser")
+# cari html terkait kategori side
+side_category = soup.select("div.side_categories > ul.nav > li > ul > li > a")
+list_ctg = []
+for item in side_category:
+  name_ctg = item.getText().strip()
+# ambil url terluar terkait kategori
+  url_ctg = item.get("href")
+  url_combine = urljoin(url, url_ctg)
+  list_ctg.append({"category": name_ctg, "url_ctg":url_combine})
+
+# counter basis/inisial
+counter_url = 0
+
+list_book_desc = []
+current_url = None
+
+while counter_url < len(list_ctg):
+# ambil kategori dan link terkait buku per loop index dari  list_book_category = [{"category": name_ctg, "url_ctg":url_combine}]
+  ctg_book = list_ctg[counter_url].get('category')
+# koneksinya diatas/diluar loop current_url= None, ketika berubah ke bukan None maka if-else akan pakai angka itu
+  if current_url is None:
+    current_url = list_ctg[counter_url].get('url_ctg')
+
+# scraping halaman html cari link judul terkait deskripsi buku
+  resp_ctg = requests.get(current_url, timeout=10)
+  resp_ctg.encoding = "utf-8" #biar tanda baca aman
+# baca halaman html buat dapatkan link deskripsi per masing2 buku
+  soup_ctg = BeautifulSoup(resp_ctg.text, "html.parser")
+# ambil link deskripsi (for loop)
+  book_title = soup_ctg.select("article.product_pod h3 a")
+  for title in book_title:
+    to_book = title.get("href")
+# url join
+    link_to_book = urljoin(current_url, to_book)
+# scraping halaman deskripsi buku
+    resp_book_desc = requests.get(link_to_book, timeout=10)
+    resp_book_desc.encoding = "utf-8"
+    soup_desc = BeautifulSoup(resp_book_desc.text, "html.parser")
+
+# cari judul
+    title = None
+    title_el = soup_desc.select_one("div.product_main h1")
+    title = title_el.getText()
+
+# cari kategori: sudah, di ctg_book, diletakkan di dalam while loop, karena counter_url yg diluar akan diupdate dengan counter_url += 1
+
+# cari rating
+    rating = None
+    rating_el = soup_desc.select_one("div.product_main p.star-rating")
+    if rating_el:
+      rating_class = rating_el.get("class",[])
+      for rc in rating_class:
+        key = rc.lower()
+        if key in RATING:
+          rating = RATING[key]
+
+# cari harga
+    price = None
+    price_el = soup_desc.select_one("div.product_main p.price_color")
+    price = price_el.getText()
+
+# cari stok
+    stok = None
+    stok_el = soup_desc.select_one("div.product_main > p.instock")
+    stok = stok_el.getText()
+
+# cari upc
+    upc = None
+    upc_el = soup_desc.select_one("table.table tr td")
+    upc = upc_el.getText()
+
+# cari img
+    img_url = None
+    img_loc = soup_desc.select_one("div.item>img")
+    img_src = img_loc.get("src")
+    img_url = urljoin(url, img_src)
+
+# masukkan ke list
+    list_book_desc.append({"judul": title, "kategori": ctg_book, "rating":rating, "harga":price, "jumlah_stok": stok, "upc":upc, "gambar":img_url})
+
+
+# nah, ini buat putaran link berikutnya (letakkan di luar for)
+# jika masih ada halaman berikutnya per kategori
+  next_el = soup_ctg.select_one("li.next > a")
+  if next_el and next_el.get("href"):
+# jika pakai urljoin(url dst..) maka path malah mengarah ke root bukan ke halaman terkait yg sedang dibuka (url root + url hlmn terkait)
+    current_url = urljoin(current_url, next_el.get("href"))
+  else:
+"""
+karena kita hanya akan berputar di dalam while loop. dan akan mengambil nilai counter_url = 0 dan current_url di luar/atas while loop
+maka didalam while loop ini, current_url tetap dibuat None lagi, agar ini bisa jalan
+if current_url is None: current_url = list_ctg[counter_url].get('url_ctg')
+tapi counter_url yg terluar akan berubah menjadi +1
+"""   
+    current_url = None
+    counter_url += 1
+# dan ketika counter_url = 1 setelah diubah maka   current_url = list_ctg[1].get('url_ctg')
+
 ```
