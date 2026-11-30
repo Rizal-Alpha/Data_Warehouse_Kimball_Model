@@ -1,12 +1,12 @@
-\#Part 1: Mendesain Skema Data Warehouse
+\# Part 1: Mendesain Skema Data Warehouse
 
 
 
-\##Tahap inisiasi
+\## Tahap inisiasi
 
 
 
-```pthon
+```python
 
 from urllib.parse import urljoin
 
@@ -18,7 +18,7 @@ import requests
 
 
 
-\#buat referensi diletakkan ke luar
+\# buat referensi diletakkan ke luar
 
 RATING = {
 
@@ -36,7 +36,7 @@ RATING = {
 
 
 
-\#khusus link per kategori
+\# khusus link per kategori
 
 url = "https://books.toscrape.com/"
 
@@ -44,7 +44,7 @@ resp = requests.get(url, timeout=10)
 
 soup = BeautifulSoup(resp.text, "html.parser")
 
-\#cari html terkait kategori side
+\# cari html terkait kategori side
 
 side\_category = soup.select("div.side\_categories > ul.nav > li > ul > li > a")
 
@@ -54,7 +54,7 @@ for item in side\_category:
 
 &#x20; name\_ctg = item.getText().strip()
 
-&#x20; #ambil url terluar terkait kategori
+\# ambil url terluar terkait kategori
 
 &#x20; url\_ctg = item.get("href")
 
@@ -62,13 +62,11 @@ for item in side\_category:
 
 &#x20; list\_ctg.append({"category": name\_ctg, "url\_ctg":url\_combine})
 
-\# print(list\_ctg)
 
 
 
 
-
-\#counter basis/inisial
+\# counter basis atau inisial
 
 counter\_url = 0
 
@@ -82,11 +80,11 @@ current\_url = None
 
 while counter\_url < len(list\_ctg):
 
-&#x20; #ambil kategori dan link terkait buku per loop index dari  list\_book\_category = \[{"category": name\_ctg, "url\_ctg":url\_combine}]
+\# ambil kategori dan link terkait buku per loop index dari  list\_book\_category = \[{"category": name\_ctg, "url\_ctg":url\_combine}]
 
 &#x20; ctg\_book = list\_ctg\[counter\_url].get('category')
 
-\#koneksinya diatas/diluar loop current\_url= None, ketika berubah ke bukan None maka if-else akan pakai angka itu
+\# koneksinya diatas/diluar loop current\_url= None, ketika berubah ke bukan None maka if-else akan pakai angka itu
 
 &#x20; if current\_url is None:
 
@@ -94,17 +92,17 @@ while counter\_url < len(list\_ctg):
 
 
 
-\#scraping halaman html cari link judul terkait deskripsi buku
+\# scraping halaman html cari link judul terkait deskripsi buku
 
 &#x20; resp\_ctg = requests.get(current\_url, timeout=10)
 
 &#x20; resp\_ctg.encoding = "utf-8" #biar tanda baca aman
 
-\#baca halaman html buat dapatkan link deskripsi per masing2 buku
+\# baca halaman html buat dapatkan link deskripsi per masing2 buku
 
 &#x20; soup\_ctg = BeautifulSoup(resp\_ctg.text, "html.parser")
 
-\#ambil link deskripsi (for loop)
+\# ambil link deskripsi (for loop)
 
 &#x20; book\_title = soup\_ctg.select("article.product\_pod h3 a")
 
@@ -112,11 +110,11 @@ while counter\_url < len(list\_ctg):
 
 &#x20;   to\_book = title.get("href")
 
-&#x20; #url join
+\# url join
 
 &#x20;   link\_to\_book = urljoin(current\_url, to\_book)
 
-&#x20; #scraping halaman deskripsi buku
+\# scraping halaman deskripsi buku
 
 &#x20;   resp\_book\_desc = requests.get(link\_to\_book, timeout=10)
 
@@ -126,7 +124,7 @@ while counter\_url < len(list\_ctg):
 
 
 
-&#x20;   #cari judul
+\# cari judul
 
 &#x20;   title = None
 
@@ -138,11 +136,11 @@ while counter\_url < len(list\_ctg):
 
 
 
-&#x20;   #cari kategori: sudah, di ctg\_book, diletakkan di dalam while loop, karena counter\_url yg diluar akan diupdate dengan counter\_url += 1
+\# cari kategori: sudah, di ctg\_book, diletakkan di dalam while loop, karena counter\_url yg diluar akan diupdate dengan counter\_url += 1
 
 
 
-&#x20;   #cari rating
+\# cari rating
 
 &#x20;   rating = None
 
@@ -162,7 +160,7 @@ while counter\_url < len(list\_ctg):
 
 
 
-&#x20;   #cari harga
+\# cari harga
 
 &#x20;   price = None
 
@@ -172,7 +170,7 @@ while counter\_url < len(list\_ctg):
 
 
 
-&#x20;   #cari stok
+\# cari stok
 
 &#x20;   stok = None
 
@@ -182,7 +180,7 @@ while counter\_url < len(list\_ctg):
 
 
 
-&#x20;   #cari upc
+\# cari upc
 
 &#x20;   upc = None
 
@@ -192,7 +190,7 @@ while counter\_url < len(list\_ctg):
 
 
 
-&#x20;   #cari img
+\# cari img
 
 &#x20;   img\_url = None
 
@@ -204,7 +202,7 @@ while counter\_url < len(list\_ctg):
 
 
 
-&#x20;   #masukkan ke list
+\# masukkan ke list
 
 &#x20;   list\_book\_desc.append({"judul": title, "kategori": ctg\_book, "rating":rating, "harga":price, "jumlah\_stok": stok, "upc":upc, "gambar":img\_url})
 
@@ -212,7 +210,7 @@ while counter\_url < len(list\_ctg):
 
 
 
-\#nah, ini buat putaran link berikutnya (letakkan di luar for)
+\# nah, ini buat putaran link berikutnya (letakkan di luar for)
 
 \# jika masih ada halaman berikutnya per kategori
 
@@ -220,27 +218,29 @@ while counter\_url < len(list\_ctg):
 
 &#x20; if next\_el and next\_el.get("href"):
 
-&#x20;   #jika pakai urljoin(url dst..) maka path malah mengarah ke root bukan ke halaman terkait yg sedang dibuka (url root + url hlmn terkait)
+\# jika pakai urljoin(url dst..) maka path malah mengarah ke root bukan ke halaman terkait yg sedang dibuka (url root + url hlmn terkait)
 
 &#x20;   current\_url = urljoin(current\_url, next\_el.get("href"))
 
 &#x20; else:
 
+"""
 
+karena kita hanya akan berputar di dalam while loop. dan akan mengambil nilai counter\_url = 0 dan current\_url di luar/atas while loop
 
-&#x20;   #karena kita hanya akan berputar di dalam while loop. dan akan mengambil nilai counter\_url = 0 dan current\_url di luar/atas while loop
+maka didalam while loop ini, current\_url tetap dibuat None lagi, agar ini bisa jalan
 
-&#x20;   #maka didalam while loop ini, current\_url tetap dibuat None lagi, agar ini bisa jalan
+if current\_url is None: current\_url = list\_ctg\[counter\_url].get('url\_ctg')
 
-&#x20;   #if current\_url is None: current\_url = list\_ctg\[counter\_url].get('url\_ctg')
+tapi counter\_url yg terluar akan berubah menjadi +1
 
-&#x20;   #tapi counter\_url yg terluar akan berubah menjadi +1
+"""
 
 &#x20;   current\_url = None
 
 &#x20;   counter\_url += 1
 
-&#x20;   #dan ketika counter\_url = 1 setelah diubah maka   current\_url = list\_ctg\[1].get('url\_ctg')
+\# dan ketika counter\_url = 1 setelah diubah maka   current\_url = list\_ctg\[1].get('url\_ctg')
 
 
 
@@ -489,7 +489,7 @@ ORDER BY s.upc, b.buku\_key;
 
 ```
 
-!\[Pembuatan Model Database Star Model](gambar diagram \& ss di sisi kiri dan \& info terkait kolom2 nya yg varchar bla bla   .png)
+!\[Pembuatan Model Database Star Model di PostgreSQL](gambar diagram \& ss di sisi kiri dan \& info terkait kolom2 nya yg varchar bla bla   .png)
 
 
 
