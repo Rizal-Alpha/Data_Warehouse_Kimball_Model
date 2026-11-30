@@ -1,4 +1,4 @@
-```python 
+```python
 from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 import requests
@@ -12,5 +12,4 @@ RATING = {
     "four": 4,
     "five": 5
 }
-
 ```
