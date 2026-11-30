@@ -1,10 +1,6 @@
 \# Part 1: Mendesain Skema Data Warehouse
 
-
-
 \## Tahap inisiasi
-
-
 
 ```python
 
@@ -13,10 +9,6 @@ from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 
 import requests
-
-
-
-
 
 \# buat referensi diletakkan ke luar
 
@@ -33,8 +25,6 @@ RATING = {
 &#x20;   "five": 5
 
 }
-
-
 
 \# khusus link per kategori
 
@@ -62,21 +52,13 @@ for item in side\_category:
 
 &#x20; list\_ctg.append({"category": name\_ctg, "url\_ctg":url\_combine})
 
-
-
-
-
 \# counter basis atau inisial
 
 counter\_url = 0
 
-
-
 list\_book\_desc = \[]
 
 current\_url = None
-
-
 
 while counter\_url < len(list\_ctg):
 
@@ -89,8 +71,6 @@ while counter\_url < len(list\_ctg):
 &#x20; if current\_url is None:
 
 &#x20;   current\_url = list\_ctg\[counter\_url].get('url\_ctg')
-
-
 
 \# scraping halaman html cari link judul terkait deskripsi buku
 
@@ -122,8 +102,6 @@ while counter\_url < len(list\_ctg):
 
 &#x20;   soup\_desc = BeautifulSoup(resp\_book\_desc.text, "html.parser")
 
-
-
 \# cari judul
 
 &#x20;   title = None
@@ -132,13 +110,7 @@ while counter\_url < len(list\_ctg):
 
 &#x20;   title = title\_el.getText()
 
-
-
-
-
 \# cari kategori: sudah, di ctg\_book, diletakkan di dalam while loop, karena counter\_url yg diluar akan diupdate dengan counter\_url += 1
-
-
 
 \# cari rating
 
@@ -158,8 +130,6 @@ while counter\_url < len(list\_ctg):
 
 &#x20;         rating = RATING\[key]
 
-
-
 \# cari harga
 
 &#x20;   price = None
@@ -167,8 +137,6 @@ while counter\_url < len(list\_ctg):
 &#x20;   price\_el = soup\_desc.select\_one("div.product\_main p.price\_color")
 
 &#x20;   price = price\_el.getText()
-
-
 
 \# cari stok
 
@@ -178,8 +146,6 @@ while counter\_url < len(list\_ctg):
 
 &#x20;   stok = stok\_el.getText()
 
-
-
 \# cari upc
 
 &#x20;   upc = None
@@ -187,8 +153,6 @@ while counter\_url < len(list\_ctg):
 &#x20;   upc\_el = soup\_desc.select\_one("table.table tr td")
 
 &#x20;   upc = upc\_el.getText()
-
-
 
 \# cari img
 
@@ -200,15 +164,9 @@ while counter\_url < len(list\_ctg):
 
 &#x20;   img\_url = urljoin(url, img\_src)
 
-
-
 \# masukkan ke list
 
 &#x20;   list\_book\_desc.append({"judul": title, "kategori": ctg\_book, "rating":rating, "harga":price, "jumlah\_stok": stok, "upc":upc, "gambar":img\_url})
-
-
-
-
 
 \# nah, ini buat putaran link berikutnya (letakkan di luar for)
 
@@ -242,17 +200,15 @@ tapi counter\_url yg terluar akan berubah menjadi +1
 
 \# dan ketika counter\_url = 1 setelah diubah maka   current\_url = list\_ctg\[1].get('url\_ctg')
 
-
-
 import pandas as pd
 
 df\_book = pd.DataFrame(list\_book\_desc)
 
 df\_book
 
-
-
 ```
+
+
 
 !\[Tahap inisiasi mengambil data dari link scraping books.toscrape.com ](tahap\_inisiasi\_scraping.png)
 
