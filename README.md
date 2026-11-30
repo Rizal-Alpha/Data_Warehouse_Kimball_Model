@@ -191,10 +191,16 @@ CREATE TABLE IF NOT EXISTS dwh_model_day22.fact_buku_inventori (
 );
 
 /*
-catatan buatku: di tabel fact --karena key diciptakan SERIAL atau auto by sistem di masing2 tabel dimensi-- maka ketika fact mengimpor
-file tersebut berupa FK dari masing2 tabel dimensi tadi tidak muncul, sebabnya mending hapus aja dulu, then kita pakai cara ini: buat staging table dimana isinya adalah seluruh kolom >
-lalu left join dgn kolom di fact yaitu kolom "harga" dan "jumlah_stok". Jangan pakai inner join, karena dengan kolom yg tidak unik tadi akan duplikat, untuk "harga" saja duplicated ada 97
+catatan buatku: di tabel fact --karena key diciptakan SERIAL atau auto by system (surrogate key)
+di masing2 tabel dimensi-- maka ketika fact mengimpor kolom tersebut berupa FK dari 
+masing2 tabel dimensi tadi maka hasilnya tidak muncul, sebabnya mending hapus aja dulu, 
+then kita pakai cara ini: buat staging table dimana isinya adalah seluruh kolom terkait
+lalu "left join" dgn kolom di fact yaitu berdasarkan key berupa kolom "harga" dan "jumlah_stok". 
+Jangan pakai "inner join", karena dengan kolom yg tidak unik tersebut 
+hasilnya row akan banyak dihasilkan dan double karena duplikat, 
+untuk "harga" saja duplicated ada 97
 df_book_copy_clean["harga"].duplicated().sum()  #np.int64(97)
+
 berikut caranya (di SQL):
 */
 
@@ -226,7 +232,7 @@ LEFT JOIN dwh_model_day22.dim_kategori k
     ON TRIM(s.kategori) = TRIM(k.kategori)
 ORDER BY s.upc, b.buku_key;
 ```
-![Hasil eksekusi create tabel](Table_from _DDL.png)
+![Hasil eksekusi create tabel](table_from_ddl.png)
 ![Diagram fact_buku_inventory](fact_buku_inventori.png)
 ![Diagram dim_buku](dim_buku.png)
 ![Diagram dim_kategori](dim_kategori.png)
