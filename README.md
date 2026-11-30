@@ -6,8 +6,6 @@ import requests
 
 
 
-
-
 \# buat referensi diletakkan ke luar
 
 RATING = {
@@ -210,23 +208,21 @@ while counter\_url < len(list\_ctg):
 
 &#x20; else:
 
-"""
+&#x20;   """
 
-karena kita hanya akan berputar di dalam while loop. dan akan mengambil nilai counter\_url = 0 dan current\_url di luar/atas while loop
+&#x20;   karena kita hanya akan berputar di dalam while loop. dan akan mengambil nilai counter\_url = 0 dan current\_url di luar/atas while loop
 
-maka didalam while loop ini, current\_url tetap dibuat None lagi, agar ini bisa jalan
+&#x20;   maka didalam while loop ini, current\_url tetap dibuat None lagi, agar ini bisa jalan
 
-if current\_url is None: current\_url = list\_ctg\[counter\_url].get('url\_ctg')
+&#x20;   if current\_url is None: current\_url = list\_ctg\[counter\_url].get('url\_ctg')
 
-tapi counter\_url yg terluar akan berubah menjadi +1
+&#x20;   tapi counter\_url yg terluar akan berubah menjadi +1
 
-"""   
+&#x20;   """
 
 &#x20;   current\_url = None
 
 &#x20;   counter\_url += 1
 
 \# dan ketika counter\_url = 1 setelah diubah maka   current\_url = list\_ctg\[1].get('url\_ctg')
-
-
 
