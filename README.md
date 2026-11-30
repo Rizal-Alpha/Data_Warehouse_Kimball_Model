@@ -1,3 +1,5 @@
+```python
+
 from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup
@@ -225,4 +227,6 @@ while counter\_url < len(list\_ctg):
 &#x20;   counter\_url += 1
 
 \# dan ketika counter\_url = 1 setelah diubah maka   current\_url = list\_ctg\[1].get('url\_ctg')
+
+```
 
