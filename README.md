@@ -1,3 +1,5 @@
+# Part 1: Mendesain Skema Data Warehouse
+## Tahap inisiasi: lakukan web scraping
 ```python
 from urllib.parse import urljoin
 from bs4 import BeautifulSoup
@@ -10,7 +12,6 @@ RATING = {
     "four": 4,
     "five": 5
 }
-
 
 # buat referensi diletakkan ke luar
 RATING = {
@@ -122,5 +123,44 @@ tapi counter_url yg terluar akan berubah menjadi +1
     current_url = None
     counter_url += 1
 # dan ketika counter_url = 1 setelah diubah maka   current_url = list_ctg[1].get('url_ctg')
-
 ```
+![Tahap inisasi: mengambil data dari web scraping](tahap_inisiasi_scraping.png)
+
+## Tahap Bronze: Buat Salinan Data dari Source
+```python 
+df_book_copy = df_book.copy()
+```
+
+## Tahap Silver: Membersihkan data
+```python
+import re
+#Tahap Silver: Data bersih dan terstandar
+#--ubah "harga" ke int bersihkan dari karakter
+df_book_copy["harga_new"] = (
+    df_book_copy["harga"]
+    .astype(str)
+    .str.replace(r"[^\d.]", "", regex=True)
+#.replace("", None).astype(float): Mencegah error konversi jika ada string kosong setelah dibersihkan, lalu mengubahnya menjadi angka desimal (float).
+    .replace("", None)
+    .astype(float)
+)
+
+#--ubah "jumlah_stok" ke int bersihkan dari karakter
+df_book_copy["jumlah_stok_new"] = (
+    df_book_copy["jumlah_stok"]
+    .astype(str)
+    .str.strip()
+    .str.extract(r"(\d+)")[0]  #(\d+) mengambil satu atau lebih angka (misalnya 19 dari "In stock (19 available)").
+    .astype(int)  # atau pakai Int64 jika ingin integer yang aman terhadap NaN
+)
+#--hapus kolom raw: jumlah_stok, harga
+df_book_copy_clean = df_book_copy.drop(columns=["jumlah_stok", "harga"])
+df_book_copy_clean
+```
+![Tahap Silver: Pembersihan Data](tahap_silver_dwhmodelling.png)
+
+
+##Tahap Gold: Mendesain Database dengan Kimbal Model 
+dalam hal ini dipilih Star Model, karena lebih cepat dan struktur lebih sederhana
+![Tahap Gold: Data Warehouse Star Model](BooktoScrape.drawio.png)
+
