@@ -160,7 +160,83 @@ df_book_copy_clean
 ![Tahap Silver: Pembersihan Data](tahap_silver_dwhmodelling.png)
 
 
-##Tahap Gold: Mendesain Database dengan Kimbal Model 
+## Tahap Gold: Mendesain Database dengan Kimbal Model 
 dalam hal ini dipilih Star Model, karena lebih cepat dan struktur lebih sederhana
 ![Tahap Gold: Data Warehouse Star Model](BooktoScrape.drawio.png)
+
+
+# Part 2: Implementasi Database di Data Warehouse
+```sql
+CREATE SCHEMA IF NOT EXISTS dwh_model_day22
+
+CREATE TABLE IF NOT EXISTS dwh_model_day22.dim_buku (
+	buku_key SERIAL PRIMARY KEY,
+	upc VARCHAR UNIQUE NOT NULL, 
+	judul VARCHAR NOT NULL, 
+	rating INT, 
+	gambar VARCHAR 
+);
+
+CREATE TABLE IF NOT EXISTS dwh_model_day22.dim_kategori (
+	kategori_key SERIAL PRIMARY KEY,
+	kategori VARCHAR NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS dwh_model_day22.fact_buku_inventori (
+	inventory_id SERIAL PRIMARY KEY,
+	buku_key INT references dwh_model_day22.dim_buku(buku_key),
+	kategori_key INT references dwh_model_day22.dim_kategori(kategori_key),
+	harga NUMERIC NOT NULL,
+	jumlah_stok NUMERIC NOT NULL
+);
+
+/*
+catatan buatku: di tabel fact --karena key diciptakan SERIAL atau auto by sistem di masing2 tabel dimensi-- maka ketika fact mengimpor
+file tersebut berupa FK dari masing2 tabel dimensi tadi tidak muncul, sebabnya mending hapus aja dulu, then kita pakai cara ini: buat staging table dimana isinya adalah seluruh kolom >
+lalu left join dgn kolom di fact yaitu kolom "harga" dan "jumlah_stok". Jangan pakai inner join, karena dengan kolom yg tidak unik tadi akan duplikat, untuk "harga" saja duplicated ada 97
+df_book_copy_clean["harga"].duplicated().sum()  #np.int64(97)
+berikut caranya (di SQL):
+*/
+
+--Buat hapus isi tabel fact
+TRUNCATE TABLE dwh_model_day22.fact_buku_inventori RESTART IDENTITY;
+
+--buat staging atasi missing value di tabel fact
+CREATE TABLE IF NOT EXISTS staging_buku (
+    upc VARCHAR(50),
+    judul TEXT,
+    kategori VARCHAR(100),
+    rating INTEGER,
+    gambar TEXT,
+    harga NUMERIC(10, 2),
+    jumlah_stok INTEGER
+);
+
+--isi kembali
+INSERT INTO dwh_model_day22.fact_buku_inventori (buku_key, kategori_key, harga, jumlah_stok)
+SELECT DISTINCT ON (s.upc)
+    b.buku_key,
+    k.kategori_key,
+    s.harga,
+    s.jumlah_stok
+FROM dwh_model_day22.staging_buku s
+LEFT JOIN dwh_model_day22.dim_buku b
+    ON TRIM(s.upc) = TRIM(b.upc)
+LEFT JOIN dwh_model_day22.dim_kategori k
+    ON TRIM(s.kategori) = TRIM(k.kategori)
+ORDER BY s.upc, b.buku_key;
+```
+![Hasil eksekusi create tabel](Table_from _DDL.png)
+![Diagram fact_buku_inventory](fact_buku_inventori.png)
+![Diagram dim_buku](dim_buku.png)
+![Diagram dim_kategori](dim_kategori.png)
+
+
+# Part 3: Memasukkan Data Hasil Scraping ke Data Warehouse
+### Tabel dim_buku telah diisi data 
+![data imported to dim_buku](imported_dim_buku.png)
+### Tabel dim_kategori telah diisi data 
+![data imported to dim_kategori](imported_dim_kategori.png)
+### Tabel fact_buku_inventori telah diisi data 
+![data imported to fact_buku_inventori](imported_fact_buku_inventori.png)
 
