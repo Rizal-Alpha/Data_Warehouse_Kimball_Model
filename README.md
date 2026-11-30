@@ -2,6 +2,8 @@
 from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 import requests
+
+
 # buat referensi diletakkan ke luar
 RATING = {
     "one": 1,
