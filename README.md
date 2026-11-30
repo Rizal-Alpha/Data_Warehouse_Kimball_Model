@@ -1,6 +1,10 @@
 \# Part 1: Mendesain Skema Data Warehouse
 
+
+
 \## Tahap inisiasi
+
+
 
 ```python
 
@@ -28,7 +32,7 @@ RATING = {
 
 \# khusus link per kategori
 
-url = "https://books.toscrape.com/"
+url = "\[https://books.toscrape.com/](https://books.toscrape.com/)"
 
 resp = requests.get(url, timeout=10)
 
@@ -182,17 +186,17 @@ while counter\_url < len(list\_ctg):
 
 &#x20; else:
 
-"""
+&#x20;   """
 
-karena kita hanya akan berputar di dalam while loop. dan akan mengambil nilai counter\_url = 0 dan current\_url di luar/atas while loop
+&#x20;   karena kita hanya akan berputar di dalam while loop. dan akan mengambil nilai counter\_url = 0 dan current\_url di luar/atas while loop
 
-maka didalam while loop ini, current\_url tetap dibuat None lagi, agar ini bisa jalan
+&#x20;   maka didalam while loop ini, current\_url tetap dibuat None lagi, agar ini bisa jalan
 
-if current\_url is None: current\_url = list\_ctg\[counter\_url].get('url\_ctg')
+&#x20;   if current\_url is None: current\_url = list\_ctg\[counter\_url].get('url\_ctg')
 
-tapi counter\_url yg terluar akan berubah menjadi +1
+&#x20;   tapi counter\_url yg terluar akan berubah menjadi +1
 
-"""
+&#x20;   """
 
 &#x20;   current\_url = None
 
@@ -205,247 +209,4 @@ import pandas as pd
 df\_book = pd.DataFrame(list\_book\_desc)
 
 df\_book
-
-```
-
-
-
-!\[Tahap inisiasi mengambil data dari link scraping books.toscrape.com ](tahap\_inisiasi\_scraping.png)
-
-
-
-
-
-\##Tahap Bronze
-
-```python
-
-\#Buat Salinan data
-
-df\_book\_copy = df\_book.copy() 
-
-\#untuk checking data kotor => silahkan lihat \[link gcolab](https://colab.research.google.com/drive/1vXEEw9N9EAsT1-zgv3ZCwdLM3xhqpw1M?usp=sharing) berikut
-
-```
-
-!\[Tahap Bronze membuat Salinan atas data sumber](tahap\_inisiasi\_scraping.png)
-
-
-
-\##Tahap Silver
-
-```python
-
-import re
-
-\#Tahap Silver: Data bersih dan terstandar
-
-\#--ubah "harga" ke int bersihkan dari karakter
-
-df\_book\_copy\["harga\_new"] = (
-
-&#x20;   df\_book\_copy\["harga"]
-
-&#x20;   .astype(str)
-
-&#x20;   .str.replace(r"\[^\\d.]", "", regex=True)
-
-\#.replace("", None).astype(float): Mencegah error konversi jika ada string kosong setelah dibersihkan, lalu mengubahnya menjadi angka desimal (float).
-
-&#x20;   .replace("", None)
-
-&#x20;   .astype(float)
-
-)
-
-
-
-\#--ubah "jumlah\_stok" ke int bersihkan dari karakter
-
-df\_book\_copy\["jumlah\_stok\_new"] = (
-
-&#x20;   df\_book\_copy\["jumlah\_stok"]
-
-&#x20;   .astype(str)
-
-&#x20;   .str.strip()
-
-&#x20;   .str.extract(r"(\\d+)")\[0]  #(\\d+) mengambil satu atau lebih angka (misalnya 19 dari "In stock (19 available)").
-
-&#x20;   .astype(int)  # atau pakai Int64 jika ingin integer yang aman terhadap NaN
-
-)
-
-\#--hapus kolom lama(raw): jumlah\_stok, harga
-
-df\_book\_copy\_clean = df\_book\_copy.drop(columns=\["jumlah\_stok", "harga"])
-
-df\_book\_copy\_clean
-
-
-
-\#--rename kembali
-
-df\_book\_copy\_clean = df\_book\_copy\_clean.rename(columns = {
-
-&#x20;   "harga\_new": "harga",
-
-&#x20;   "jumlah\_stok\_new": "jumlah\_stok",
-
-})
-
-
-
-\#--export to .csv  agar bisa dimasukkan ke PostgreSql atau Google BigQuery
-
-output\_file = "/content/drive/MyDrive/Colab Notebooks/Dataset\_DE16/df\_book\_copy\_clean.csv"
-
-df\_book\_copy\_clean.to\_csv(output\_file, index=False, encoding="utf-8-sig")
-
-```
-
-!\[Tahap Silver data bersih dan terstandar](tahap\_silver\_dwhmodelling.png)
-
-
-
-
-
-\##Tahap Gold
-
-mengaplikasikan star model di tahap Gold agar data siap dianalisis
-
-!\[Tahap Gold diagram model star (kimball)](BooktoScrape.drawio.png)
-
-
-
-
-
-
-
-\#Part 2: Implementasi Database di Data Warehouse
-
-```sql
-
-CREATE SCHEMA IF NOT EXISTS dwh\_model\_day22
-
-
-
-CREATE TABLE IF NOT EXISTS dwh\_model\_day22.dim\_buku (
-
-&#x09;buku\_key SERIAL PRIMARY KEY,
-
-&#x09;upc VARCHAR UNIQUE NOT NULL, 
-
-&#x09;judul VARCHAR NOT NULL, 
-
-&#x09;rating INT, 
-
-&#x09;gambar VARCHAR 
-
-);
-
-
-
-CREATE TABLE IF NOT EXISTS dwh\_model\_day22.dim\_kategori (
-
-&#x09;kategori\_key SERIAL PRIMARY KEY,
-
-&#x09;kategori VARCHAR NOT NULL
-
-);
-
-
-
-CREATE TABLE IF NOT EXISTS dwh\_model\_day22.fact\_buku\_inventori (
-
-&#x09;inventory\_id SERIAL PRIMARY KEY,
-
-&#x09;buku\_key INT references dwh\_model\_day22.dim\_buku(buku\_key),
-
-&#x09;kategori\_key INT references dwh\_model\_day22.dim\_kategori(kategori\_key),
-
-&#x09;harga NUMERIC NOT NULL,
-
-&#x09;jumlah\_stok NUMERIC NOT NULL
-
-);
-
-
-
-/\*
-
-catatan buatku: di tabel fact, karena key diciptakan SERIAL atau auto by sistem di masing2 tabel dimensi, maka ketika fact mengimpor file berikut FK dari masing2 tabel dimensi tadi tidak muncul, sebabnya mending hapus aja dulu, then kita pakai cara ini: 
-
-* buat staging table dimana isinya adalah seluruh kolom
-* lalu left join dgn "on key" kolom di fact yaitu kolom "harga" dan "jumlah\_stok".
-
-jangan pakai inner join, karena dengan kolom yg tidak unik tadi (harga dan jumlah\_stok) akan duplikat, untuk "harga" saja data duplicated ada 97
-
-df\_book\_copy\_clean\["harga"].duplicated().sum()  #np.int64(97)
-
-berikut caranya (di SQL):
-
-\*/
-
-
-
-\--Buat hapus isi tabel fact
-
-TRUNCATE TABLE dwh\_model\_day22.fact\_buku\_inventori RESTART IDENTITY;
-
-
-
-\--buat staging atasi missing value di tabel fact
-
-CREATE TABLE IF NOT EXISTS staging\_buku (
-
-&#x20;   upc VARCHAR(50),
-
-&#x20;   judul TEXT,
-
-&#x20;   kategori VARCHAR(100),
-
-&#x20;   rating INTEGER,
-
-&#x20;   gambar TEXT,
-
-&#x20;   harga NUMERIC(10, 2),
-
-&#x20;   jumlah\_stok INTEGER
-
-);
-
-
-
-\--isi kembali
-
-INSERT INTO dwh\_model\_day22.fact\_buku\_inventori (buku\_key, kategori\_key, harga, jumlah\_stok)
-
-SELECT DISTINCT ON (s.upc)
-
-&#x20;   b.buku\_key,
-
-&#x20;   k.kategori\_key,
-
-&#x20;   s.harga,
-
-&#x20;   s.jumlah\_stok
-
-FROM dwh\_model\_day22.staging\_buku s
-
-LEFT JOIN dwh\_model\_day22.dim\_buku b
-
-&#x20;   ON TRIM(s.upc) = TRIM(b.upc)
-
-LEFT JOIN dwh\_model\_day22.dim\_kategori k
-
-&#x20;   ON TRIM(s.kategori) = TRIM(k.kategori)
-
-ORDER BY s.upc, b.buku\_key;
-
-```
-
-!\[Pembuatan Model Database Star Model di PostgreSQL](gambar diagram \& ss di sisi kiri dan \& info terkait kolom2 nya yg varchar bla bla   .png)
-
-
 
