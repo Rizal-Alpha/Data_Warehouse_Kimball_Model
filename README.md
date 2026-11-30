@@ -1,4 +1,8 @@
 # Part 1: Mendesain Skema Data Warehouse
+
+## Link Google Collab terkait:
+https://colab.research.google.com/drive/1vXEEw9N9EAsT1-zgv3ZCwdLM3xhqpw1M#scrollTo=hu3q378DWax3
+
 ## Tahap inisiasi: lakukan web scraping
 ```python
 from urllib.parse import urljoin
