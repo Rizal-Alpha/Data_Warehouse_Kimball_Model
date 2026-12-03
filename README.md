@@ -252,25 +252,31 @@ ORDER BY s.upc, b.buku_key;
 
 ## Analisis yang bisa dilakukan terkait Proses bisnis: Inventarisasi Buku
 #### 1. Mencari jumlah buku berdasarkan kategori dan total jumlah buku per kategori
+```sql
 select db.judul, dk.kategori, fb.jumlah_stok, sum(fb.jumlah_stok) over(partition by dk.kategori ) jumlah_per_kategori   
 from dim_buku db 
 inner join fact_buku_inventori fb on db.buku_key = fb.buku_key 
 inner join dim_kategori dk on fb.kategori_key = dk.kategori_key 
 order by dk.kategori 
+```
 ![table jumlah stok buku per kategori](jumlah_stok_kategori.png)
 
 #### 2. Mencari jumlah buku berdasarkan rating
+```sql
 select db.rating, sum(fb.jumlah_stok) jumlah_stok 
 from fact_buku_inventori fb
 inner join dim_buku db on fb.buku_key = db.buku_key 
 group by db.rating 
 order by db.rating 
+```
 ![table jumlah stok buku per rating](jumlah_buku_rating.png)
 
 #### 3. Mencari perkiraan total pendapatan jika seluruh buku terjual per kategori
+```sql
 select dk.kategori  , sum(fb.harga*fb.jumlah_stok) total_pendapatan  
 from fact_buku_inventori fb
 inner join dim_kategori dk on fb.kategori_key = dk.kategori_key 
 group by dk.kategori 
 order by dk.kategori 
+```
 ![table potensi jumlah pendapatan per kategori](potensi_total_pendapatan_kategori.png)
