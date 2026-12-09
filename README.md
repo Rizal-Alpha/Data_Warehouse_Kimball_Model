@@ -280,3 +280,8 @@ group by dk.kategori
 order by dk.kategori 
 ```
 ![table potensi jumlah pendapatan per kategori](potensi_total_pendapatan_kategori.png)
+
+
+## Note: Tambahan update materi
+- Seharusnya di tiap table minimal ada dua key: "Surrogate Key" (di DWH modern pakai Hash--misal natural key+tanggal update  BUKAN SERIAL) dan "Natural Key".   Ini sangat berguna untuk Tipe-2 SCD, dimana Surrogate Key  berbeda tapi Natural key tetap sama karena merujuk ke transaksi yg sama
+- Di balik layar, Ketika create table dim dan fact > maka kita import data (kecuali fact, jika id dimensi berupa serial key bukan natural key) > pilih kolom terkait sesuai kolom di table > hasilnya untuk table fact (jika terlanjur import, walau referensi sudah dibuat ke dim) tetapi hasilnya akan "null" untuk kolom buku_key dan kategori_key > kita hapus dulu (TRUNCATE) > kita buat table staging yg isinya mencakup semua kolom > import csv ke semua kolomnya > lalu kita insert ulang fact table tadi dengan data dari staging left join dim dimana kuncinya ON pada kolom di dim = kolom di staging > hasilnya kolom key di fact yg terkait dgn dim akan diambil dari dim terkait sedangkan untuk kolom value/analitis dari fact diambil dari staging table tadi
