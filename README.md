@@ -54,15 +54,15 @@ while counter_url < len(list_ctg):
 
 # Awal kategori (counter_url = 0, current_url = None):
 # current_url is None bernilai True → ambil URL kategori ke-0 dari list_ctg.
-#-----------------
+
 # Ada halaman next di kategori yang sama:
 # current_url diisi URL halaman berikutnya (i=1 atau .../page-2.html). Di putaran while berikutnya, current_url sudah bukan None,
 # jadi if current_url is None: tidak dijalankan—current_url tetap pakai halaman berikutnya itu.
-#-----------------
+
 # Ketika Tidak ada halaman next lagi di kategori ini (else):
 # current_url = None (di-reset agar kategori berikutnya bisa ambil URL awalnya) dan counter_url += 1
 # (pindah ke kategori berikutnya). Di putaran while berikutnya, current_url kembali None, sehingga if current_url is None:
-# jalan lagi untuk mengambil URL kategori baru.
+# jalan lagi untuk mengambil URL kategori baru
 
   if current_url is None:
     current_url = list_ctg[counter_url].get('url_ctg')
@@ -189,7 +189,7 @@ dalam hal ini dipilih Star Model, karena lebih cepat dan struktur lebih sederhan
 # Part 2: Implementasi Database di Data Warehouse
 
 ```sql
-CREATE SCHEMA IF NOT EXISTS dwh_model_day22
+CREATE SCHEMA IF NOT EXISTS dwh_model_day22;
 
 CREATE TABLE IF NOT EXISTS dwh_model_day22.dim_buku (
 	buku_key SERIAL PRIMARY KEY,
@@ -213,8 +213,8 @@ CREATE TABLE IF NOT EXISTS dwh_model_day22.fact_buku_inventori (
 );
 
 /*
-catatan buatku: di tabel fact --karena key diciptakan SERIAL atau auto by system (surrogate key)
-di masing2 tabel dimensi-- maka ketika fact mengimpor kolom tersebut berupa FK dari
+catatan buatku: di tabel fact [karena key diciptakan SERIAL atau auto by system (surrogate key)
+di masing2 tabel dimensi] maka ketika fact mengimpor kolom tersebut berupa FK dari
 masing2 tabel dimensi tadi maka hasilnya tidak muncul, sebabnya mending hapus aja dulu,
 then kita pakai cara ini: buat staging table dimana isinya adalah seluruh kolom terkait
 lalu "left join" dgn kolom di fact yaitu berdasarkan key berupa kolom "harga" dan "jumlah_stok".
@@ -283,7 +283,7 @@ select db.judul, dk.kategori, fb.jumlah_stok, sum(fb.jumlah_stok) over(partition
 from dim_buku db
 inner join fact_buku_inventori fb on db.buku_key = fb.buku_key
 inner join dim_kategori dk on fb.kategori_key = dk.kategori_key
-order by dk.kategori
+order by dk.kategori;
 ```
 
 ![table jumlah stok buku per kategori](jumlah_stok_kategori.png)
@@ -295,7 +295,7 @@ select db.rating, sum(fb.jumlah_stok) jumlah_stok
 from fact_buku_inventori fb
 inner join dim_buku db on fb.buku_key = db.buku_key
 group by db.rating
-order by db.rating
+order by db.rating;
 ```
 
 ![table jumlah stok buku per rating](jumlah_buku_rating.png)
@@ -307,12 +307,20 @@ select dk.kategori  , sum(fb.harga*fb.jumlah_stok) total_pendapatan
 from fact_buku_inventori fb
 inner join dim_kategori dk on fb.kategori_key = dk.kategori_key
 group by dk.kategori
-order by dk.kategori
+order by dk.kategori;
 ```
 
 ![table potensi jumlah pendapatan per kategori](potensi_total_pendapatan_kategori.png)
 
-## Note: Tambahan update materi
+## Note: Tambahan update materi dan rekomendasi perbaikan
 
 - Seharusnya di tiap table minimal ada dua key: "Surrogate Key" (di DWH modern pakai Hash--misal natural key+tanggal update BUKAN SERIAL) dan "Natural Key". Ini sangat berguna untuk Tipe-2 SCD, dimana Surrogate Key berbeda tapi Natural key tetap sama karena merujuk ke transaksi yg sama
+- Hasil diskusi dengan AI bahwa booktoscrape ini event/proses bisnis/fact table adalah "inventarisasi barang berdasar waktu saat melakukan scraping" karena tidak ada proses bisnis terkait dengan aktivitas penjualan, atau proses stocking buku-buku baru. Itu sebabnya harga, jumlah barang, rating itu melekat di identitas si buku tidak peduli siapa yg membeli dan akan memberi rating apa karena rating akan tetap seperti itu. Jadi berikut tabelnya:
+  fact_book_inventory (Tabel Fakta) => book_key (FK ke dim_book), category_key (FK ke dim_category), date_key (FK ke dim_date), price (dari kolom harga), stock_quantity (dari kolom qty), star_rating (Angka 1–5 hasil konversi dari teks "One", "Two", dst.), (Opsional - kolom turunan/calculated fact): total_inventory_value (price \* stock_quantity) -> Ini boleh ditambahkan di tahap ETL jika ingin memperkaya tabel fakta tanpa perlu mengambil data baru dari web.; dim_book (Tabel Dimensi) => book_key (PK), upc (dari kolom UPC), title (dari kolom title); dim_category (Tabel Dimensi) => category_key (PK), category_name (dari kolom kategori); dim_date (Tabel Dimensi) => date_key (PK), scrape_date (tanggal hari Anda menjalankan Python)
+  from datetime import date
+
+# Ambil tanggal hari ini saat skrip dijalankan
+
+scrape_date = date.today()
+
 - Di balik layar, Alur prosesnya itu seperti ini: Ketika create table dim dan fact > maka kita import data (kecuali tabel fact tidak perlu diimpor datanya, jika id di tabel dimensi berupa serial key bukan natural key atau key yg berasal dari data sumber) > pilih kolom terkait sesuai kolom di table > hasilnya untuk table fact (jika terlanjur import, walau referensi sudah dibuat ke dim) tetapi hasilnya akan "null" untuk kolom buku_key dan kategori_key > kita hapus dulu (TRUNCATE) > kita buat table staging yg isinya mencakup semua kolom > import csv ke semua kolomnya > lalu kita insert ulang fact table tadi dengan data dari staging left join dim dimana kuncinya ON pada kolom di dim = kolom di staging > hasilnya kolom key di fact yg terkait dgn dim akan diambil dari dim terkait sedangkan untuk kolom value/analitis dari fact diambil dari staging table tadi
