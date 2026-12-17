@@ -1,9 +1,11 @@
 # Part 1: Mendesain Skema Data Warehouse
 
 ## Link Google Collab terkait:
+
 https://colab.research.google.com/drive/1vXEEw9N9EAsT1-zgv3ZCwdLM3xhqpw1M#scrollTo=hu3q378DWax3
 
 ## Tahap inisiasi: lakukan web scraping
+
 ```python
 from urllib.parse import urljoin
 from bs4 import BeautifulSoup
@@ -49,7 +51,19 @@ current_url = None
 while counter_url < len(list_ctg):
 # ambil kategori dan link terkait buku per loop index dari  list_book_category = [{"category": name_ctg, "url_ctg":url_combine}]
   ctg_book = list_ctg[counter_url].get('category')
-# koneksinya diatas/diluar loop current_url= None, ketika berubah ke bukan None maka if-else akan pakai angka itu
+
+# Awal kategori (counter_url = 0, current_url = None):
+# current_url is None bernilai True → ambil URL kategori ke-0 dari list_ctg.
+#-----------------
+# Ada halaman next di kategori yang sama:
+# current_url diisi URL halaman berikutnya (i=1 atau .../page-2.html). Di putaran while berikutnya, current_url sudah bukan None,
+# jadi if current_url is None: tidak dijalankan—current_url tetap pakai halaman berikutnya itu.
+#-----------------
+# Ketika Tidak ada halaman next lagi di kategori ini (else):
+# current_url = None (di-reset agar kategori berikutnya bisa ambil URL awalnya) dan counter_url += 1
+# (pindah ke kategori berikutnya). Di putaran while berikutnya, current_url kembali None, sehingga if current_url is None:
+# jalan lagi untuk mengambil URL kategori baru.
+
   if current_url is None:
     current_url = list_ctg[counter_url].get('url_ctg')
 
@@ -118,24 +132,27 @@ while counter_url < len(list_ctg):
 # jika pakai urljoin(url dst..) maka path malah mengarah ke root bukan ke halaman terkait yg sedang dibuka (url root + url hlmn terkait)
     current_url = urljoin(current_url, next_el.get("href"))
   else:
-"""
-karena kita hanya akan berputar di dalam while loop. dan akan mengambil nilai counter_url = 0 dan current_url di luar/atas while loop
-maka didalam while loop ini, current_url tetap dibuat None lagi, agar ini bisa jalan
-if current_url is None: current_url = list_ctg[counter_url].get('url_ctg')
-tapi counter_url yg terluar akan berubah menjadi +1
-"""   
+
+# karena kita hanya akan berputar di dalam while loop. dan akan mengambil nilai counter_url = 0 dan current_url di luar/atas while loop
+# maka didalam while loop ini, current_url tetap dibuat None lagi, agar ini bisa jalan
+# if current_url is None: current_url = list_ctg[counter_url].get('url_ctg')
+# tapi counter_url yg terluar akan berubah menjadi +1
+
     current_url = None
     counter_url += 1
-# dan ketika counter_url = 1 setelah diubah maka   current_url = list_ctg[1].get('url_ctg')
+# dan ketika counter_url = 1 setelah diubah (misal dari awalnya 0) maka  current_url = list_ctg[1].get('url_ctg')
 ```
+
 ![Tahap inisasi: mengambil data dari web scraping](tahap_inisiasi_scraping.png)
 
 ## Tahap Bronze: Buat Salinan Data dari Source
-```python 
+
+```python
 df_book_copy = df_book.copy()
 ```
 
 ## Tahap Silver: Membersihkan data
+
 ```python
 import re
 #Tahap Silver: Data bersih dan terstandar
@@ -161,24 +178,25 @@ df_book_copy["jumlah_stok_new"] = (
 df_book_copy_clean = df_book_copy.drop(columns=["jumlah_stok", "harga"])
 df_book_copy_clean
 ```
+
 ![Tahap Silver: Pembersihan Data](tahap_silver_dwhmodelling.png)
 
+## Tahap Gold: Mendesain Database dengan Kimbal Model
 
-## Tahap Gold: Mendesain Database dengan Kimbal Model 
 dalam hal ini dipilih Star Model, karena lebih cepat dan struktur lebih sederhana
 ![Tahap Gold: Data Warehouse Star Model](BooktoScrape.drawio.png)
 
-
 # Part 2: Implementasi Database di Data Warehouse
+
 ```sql
 CREATE SCHEMA IF NOT EXISTS dwh_model_day22
 
 CREATE TABLE IF NOT EXISTS dwh_model_day22.dim_buku (
 	buku_key SERIAL PRIMARY KEY,
-	upc VARCHAR UNIQUE NOT NULL, 
-	judul VARCHAR NOT NULL, 
-	rating INT, 
-	gambar VARCHAR 
+	upc VARCHAR UNIQUE NOT NULL,
+	judul VARCHAR NOT NULL,
+	rating INT,
+	gambar VARCHAR
 );
 
 CREATE TABLE IF NOT EXISTS dwh_model_day22.dim_kategori (
@@ -196,12 +214,12 @@ CREATE TABLE IF NOT EXISTS dwh_model_day22.fact_buku_inventori (
 
 /*
 catatan buatku: di tabel fact --karena key diciptakan SERIAL atau auto by system (surrogate key)
-di masing2 tabel dimensi-- maka ketika fact mengimpor kolom tersebut berupa FK dari 
-masing2 tabel dimensi tadi maka hasilnya tidak muncul, sebabnya mending hapus aja dulu, 
+di masing2 tabel dimensi-- maka ketika fact mengimpor kolom tersebut berupa FK dari
+masing2 tabel dimensi tadi maka hasilnya tidak muncul, sebabnya mending hapus aja dulu,
 then kita pakai cara ini: buat staging table dimana isinya adalah seluruh kolom terkait
-lalu "left join" dgn kolom di fact yaitu berdasarkan key berupa kolom "harga" dan "jumlah_stok". 
-Jangan pakai "inner join", karena dengan kolom yg tidak unik tersebut 
-hasilnya row akan banyak dihasilkan dan double karena duplikat, 
+lalu "left join" dgn kolom di fact yaitu berdasarkan key berupa kolom "harga" dan "jumlah_stok".
+Jangan pakai "inner join", karena dengan kolom yg tidak unik tersebut
+hasilnya row akan banyak dihasilkan dan double karena duplikat,
 untuk "harga" saja duplicated ada 97
 df_book_copy_clean["harga"].duplicated().sum()  #np.int64(97)
 
@@ -236,52 +254,65 @@ LEFT JOIN dwh_model_day22.dim_kategori k
     ON TRIM(s.kategori) = TRIM(k.kategori)
 ORDER BY s.upc, b.buku_key;
 ```
+
 ![Hasil eksekusi create tabel](table_from_ddl.png)
 ![Diagram fact_buku_inventory](fact_buku_inventori.png)
 ![Diagram dim_buku](dim_buku.png)
 ![Diagram dim_kategori](dim_kategori.png)
 
-
 # Part 3: Memasukkan Data Hasil Scraping ke Data Warehouse
-### Tabel dim_buku telah diisi data 
+
+### Tabel dim_buku telah diisi data
+
 ![data imported to dim_buku](imported_dim_buku.png)
-### Tabel dim_kategori telah diisi data 
+
+### Tabel dim_kategori telah diisi data
+
 ![data imported to dim_kategori](imported_dim_kategori.png)
-### Tabel fact_buku_inventori telah diisi data 
+
+### Tabel fact_buku_inventori telah diisi data
+
 ![data imported to fact_buku_inventori](imported_fact_buku_inventori.png)
 
 ## Analisis yang bisa dilakukan terkait Proses bisnis: Inventarisasi Buku
+
 #### 1. Mencari jumlah buku berdasarkan kategori dan total jumlah buku per kategori
+
 ```sql
-select db.judul, dk.kategori, fb.jumlah_stok, sum(fb.jumlah_stok) over(partition by dk.kategori ) jumlah_per_kategori   
-from dim_buku db 
-inner join fact_buku_inventori fb on db.buku_key = fb.buku_key 
-inner join dim_kategori dk on fb.kategori_key = dk.kategori_key 
-order by dk.kategori 
+select db.judul, dk.kategori, fb.jumlah_stok, sum(fb.jumlah_stok) over(partition by dk.kategori ) jumlah_per_kategori
+from dim_buku db
+inner join fact_buku_inventori fb on db.buku_key = fb.buku_key
+inner join dim_kategori dk on fb.kategori_key = dk.kategori_key
+order by dk.kategori
 ```
+
 ![table jumlah stok buku per kategori](jumlah_stok_kategori.png)
 
 #### 2. Mencari jumlah buku berdasarkan rating
+
 ```sql
-select db.rating, sum(fb.jumlah_stok) jumlah_stok 
+select db.rating, sum(fb.jumlah_stok) jumlah_stok
 from fact_buku_inventori fb
-inner join dim_buku db on fb.buku_key = db.buku_key 
-group by db.rating 
-order by db.rating 
+inner join dim_buku db on fb.buku_key = db.buku_key
+group by db.rating
+order by db.rating
 ```
+
 ![table jumlah stok buku per rating](jumlah_buku_rating.png)
 
 #### 3. Mencari perkiraan total pendapatan jika seluruh buku terjual per kategori
+
 ```sql
-select dk.kategori  , sum(fb.harga*fb.jumlah_stok) total_pendapatan  
+select dk.kategori  , sum(fb.harga*fb.jumlah_stok) total_pendapatan
 from fact_buku_inventori fb
-inner join dim_kategori dk on fb.kategori_key = dk.kategori_key 
-group by dk.kategori 
-order by dk.kategori 
+inner join dim_kategori dk on fb.kategori_key = dk.kategori_key
+group by dk.kategori
+order by dk.kategori
 ```
+
 ![table potensi jumlah pendapatan per kategori](potensi_total_pendapatan_kategori.png)
 
-
 ## Note: Tambahan update materi
-- Seharusnya di tiap table minimal ada dua key: "Surrogate Key" (di DWH modern pakai Hash--misal natural key+tanggal update  BUKAN SERIAL) dan "Natural Key".   Ini sangat berguna untuk Tipe-2 SCD, dimana Surrogate Key  berbeda tapi Natural key tetap sama karena merujuk ke transaksi yg sama
-- Di balik layar, Ketika create table dim dan fact > maka kita import data (kecuali fact, jika id dimensi berupa serial key bukan natural key) > pilih kolom terkait sesuai kolom di table > hasilnya untuk table fact (jika terlanjur import, walau referensi sudah dibuat ke dim) tetapi hasilnya akan "null" untuk kolom buku_key dan kategori_key > kita hapus dulu (TRUNCATE) > kita buat table staging yg isinya mencakup semua kolom > import csv ke semua kolomnya > lalu kita insert ulang fact table tadi dengan data dari staging left join dim dimana kuncinya ON pada kolom di dim = kolom di staging > hasilnya kolom key di fact yg terkait dgn dim akan diambil dari dim terkait sedangkan untuk kolom value/analitis dari fact diambil dari staging table tadi
+
+- Seharusnya di tiap table minimal ada dua key: "Surrogate Key" (di DWH modern pakai Hash--misal natural key+tanggal update BUKAN SERIAL) dan "Natural Key". Ini sangat berguna untuk Tipe-2 SCD, dimana Surrogate Key berbeda tapi Natural key tetap sama karena merujuk ke transaksi yg sama
+- Di balik layar, Alur prosesnya itu seperti ini: Ketika create table dim dan fact > maka kita import data (kecuali tabel fact tidak perlu diimpor datanya, jika id di tabel dimensi berupa serial key bukan natural key atau key yg berasal dari data sumber) > pilih kolom terkait sesuai kolom di table > hasilnya untuk table fact (jika terlanjur import, walau referensi sudah dibuat ke dim) tetapi hasilnya akan "null" untuk kolom buku_key dan kategori_key > kita hapus dulu (TRUNCATE) > kita buat table staging yg isinya mencakup semua kolom > import csv ke semua kolomnya > lalu kita insert ulang fact table tadi dengan data dari staging left join dim dimana kuncinya ON pada kolom di dim = kolom di staging > hasilnya kolom key di fact yg terkait dgn dim akan diambil dari dim terkait sedangkan untuk kolom value/analitis dari fact diambil dari staging table tadi
